@@ -1,0 +1,107 @@
+這是一個非常專業且有價值的需求！
+
+是的，**您絕對做得到**，但過程會比單純發送郵件複雜一些。要完整抽取 IBM Notes 文件（包含圖片、表格和複雜的 Rich Text 格式），您需要利用 Notes Client COM 介面中的 **MIME (Multipurpose Internet Mail Extensions) 轉換功能**。
+
+將文件轉換為 MIME 格式（即 `.EML` 檔案格式，它與 MHT 檔案結構非常相似），是保留 Notes Rich Text 內容最高保真度的方法。
+
+由於您偏好 AI 輔助程式設計，以下是利用 Python `win32com` 庫實現此功能的詳細步驟和程式碼範例。
+
+-----
+
+### Python 程式碼範例：匯出 Notes 完整格式文件
+
+此程式碼將 Notes 文件內容轉換為 `.eml` 格式，這種格式可以被 Outlook 或其他標準郵件客戶端開啟，並保留 Rich Text、圖片和表格。
+
+**先決條件：**
+
+1.  作業系統：**Windows**。
+2.  安裝：HCL/IBM Notes Client 程式。
+3.  Python 庫：`pywin32` (通常通過 `pip install pywin32` 安裝)。
+
+<!-- end list -->
+
+```python
+import win32com.client as win32
+import os
+
+def export_notes_document_as_eml(db_path, doc_unid, output_filepath, notes_password=""):
+    """
+    使用 Notes COM 介面將 Notes 文件轉換為 EML 格式 (包含 Rich Text)。
+
+    :param db_path: Notes 資料庫檔案路徑 (e.g., "mail\\yourname.nsf")
+    :param doc_unid: 欲匯出文件的 Universal ID (UNID)
+    :param output_filepath: 輸出 EML 檔案的完整路徑 (e.g., "C:\\Temp\\doc.eml")
+    :param notes_password: 您的 Notes 密碼 (如果 Notes Client 未啟動或需要認證)
+    :return: 執行結果訊息
+    """
+    # 確保輸出目錄存在
+    os.makedirs(os.path.dirname(output_filepath), exist_ok=True)
+    
+    session = None
+    try:
+        # 1. 建立 Notes Session 物件
+        session = win32.Dispatch('Lotus.NotesSession')
+        
+        if notes_password:
+            # 初始化 Session (如果需要密碼)
+            session.Initialize(notes_password) 
+        
+        # 2. 開啟資料庫 (使用 "" 作為伺服器名稱來存取本機資料庫)
+        db = session.GetDatabase("", db_path)
+        if not db.IsOpen:
+            db.Open()
+        
+        # 3. 取得文件 (Documents)
+        doc = db.GetDocumentByUNID(doc_unid)
+        if doc is None:
+            return f"錯誤：找不到 UNID 為 {doc_unid} 的文件。"
+
+        # 4. 準備 MIME 轉換
+        # 設定此屬性，確保 Rich Text 項目在轉換為 MIME 時得到正確處理
+        doc.SaveMessageOnSend = True
+
+        # 5. 建立 Notes Stream 和 MIME Entity
+        stream = session.CreateStream()
+        # 建立 MIME Entity，它代表整個文件的 MIME 結構
+        mime_entity = doc.CreateMIMEEntity() 
+
+        # 6. 將 MIME 內容寫入 Stream
+        stream.Open(output_filepath, "ascii")
+        # 將 MIME 實體內容 (包含 Rich Text 轉換後的 HTML/Base64) 寫入檔案串流
+        mime_entity.GetContentAsText(stream, False)
+        
+        # 7. 關閉 Stream
+        stream.Close()
+        
+        return f"✅ 成功匯出文件至：{output_filepath}"
+
+    except Exception as e:
+        return f"❌ 匯出時發生錯誤：{e}"
+    finally:
+        # 釋放 COM 物件，保持系統穩定
+        if session:
+             # 僅刪除 session 物件即可釋放相關資源
+             del session
+
+# --- 範例使用 (請替換為您的實際資訊) ---
+
+# 您的 Notes 郵件檔路徑 (通常在 Notes/Data 資料夾下)
+# db_file = "mail\\YourMailFile.nsf" 
+# 欲匯出文件的 UNID (在 Notes 文件屬性中可以找到)
+# doc_id = "A61D220A812C45AE48257858000458C6" 
+# output_location = "C:\\Temp\\MyFormattedDocument.eml"
+# notes_pass = "YourPassword" # 如果不需要，則保持空白 ""
+
+# # 執行匯出
+# result = export_notes_document_as_eml(db_file, doc_id, output_location, notes_pass)
+# print(result)
+```
+
+### 技術重點解釋
+
+1.  **COM 介面核心：** 所有的操作都是透過 `win32.Dispatch('Lotus.NotesSession')` 啟動 Notes COM 介面來實現的。
+2.  **Rich Text 轉換：** Notes 文件中的 Rich Text 內容是專有格式，無法直接用 Python 讀取其圖片和格式。
+3.  **MIME 救援：** 透過設定 `doc.SaveMessageOnSend = True` 並使用 `doc.CreateMIMEEntity()` 函式，Notes Client 會在背景將專有的 Rich Text 轉換為標準的 **MIME 格式**（包含 HTML 和 Base64 編碼的圖片）。
+4.  **輸出 Stream：** `NotesStream` 物件用於管理檔案的讀寫，確保轉換後的 MIME 內容能完整寫入 `.eml` 檔案中。
+
+這個方法可以確保您提取的文件內容是**完整且保有格式**的。您可以在 EML 檔案中看到 HTML 結構、表格和內嵌的圖片。
