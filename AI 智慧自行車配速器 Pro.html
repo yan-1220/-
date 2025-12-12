@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智慧自行車配速器 Pro</title>
+
+    <!-- KaTeX for math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Highlight.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" id="hljs-theme">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- Mermaid for diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --bg-color: #ffffff;
+            --text-color: #1f2937;
+            --heading-color: #111827;
+            --link-color: #2563eb;
+            --border-color: #d1d5db;
+            --code-bg: #f3f4f6;
+            --code-border: #e5e7eb;
+            --blockquote-bg: #f9fafb;
+            --blockquote-border: #2563eb;
+            --table-header-bg: #f3f4f6;
+            --button-bg: #e5e7eb;
+            --button-hover: #d1d5db;
+            --button-text: #374151;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Variables */
+            --bg-color: #0d1117;
+            --text-color: #c9d1d9;
+            --heading-color: #f0f6fc;
+            --link-color: #58a6ff;
+            --border-color: #30363d;
+            --code-bg: #161b22;
+            --code-border: #30363d;
+            --blockquote-bg: #161b22;
+            --blockquote-border: #58a6ff;
+            --table-header-bg: #161b22;
+            --button-bg: #21262d;
+            --button-hover: #30363d;
+            --button-text: #c9d1d9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Toggle Button */
+        .theme-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background-color: var(--button-bg);
+            color: var(--button-text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--button-hover);
+            transform: translateY(-2px);
+        }
+
+        .note-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .note-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--heading-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .note-meta {
+            font-size: 0.875rem;
+            color: var(--text-color);
+            opacity: 0.7;
+        }
+
+        .note-content h1, .note-content h2, .note-content h3, 
+        .note-content h4, .note-content h5, .note-content h6 {
+            color: var(--heading-color);
+            margin-top: 1.5em;
+            margin-bottom: 0.75em;
+            font-weight: 600;
+        }
+        
+        .note-content h1 { font-size: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+        .note-content h2 { font-size: 1.5rem; }
+        .note-content h3 { font-size: 1.25rem; }
+
+        .note-content p { margin-bottom: 1rem; }
+
+        .note-content a {
+            color: var(--link-color);
+            text-decoration: none;
+            border-bottom: 1px dashed var(--link-color);
+        }
+
+        .note-content a:hover { border-bottom-style: solid; }
+
+        .note-content ul, .note-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .note-content pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--code-border);
+            border-radius: 6px;
+            padding: 1rem;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+
+        .note-content code {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9em;
+        }
+
+        .note-content :not(pre) > code {
+            background-color: var(--code-bg);
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            border: 1px solid var(--code-border);
+        }
+
+        .note-content blockquote {
+            background-color: var(--blockquote-bg);
+            border-left: 4px solid var(--blockquote-border);
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .note-content table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .note-content table th,
+        .note-content table td {
+            border-bottom: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            padding: 0.75rem 1rem;
+            text-align: left;
+        }
+        
+        .note-content table th:last-child, .note-content table td:last-child { border-right: none; }
+        .note-content table tr:last-child td { border-bottom: none; }
+
+        .note-content table th {
+            background-color: var(--table-header-bg);
+            font-weight: 600;
+        }
+
+        .note-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin: 1rem auto;
+            display: block;
+        }
+
+        .note-content hr {
+            border: none;
+            border-top: 1px solid var(--border-color);
+            margin: 2rem 0;
+        }
+        
+        /* Checkbox styles */
+        .note-content input[type="checkbox"] {
+            margin-right: 0.5em;
+        }
+
+        .mermaid {
+            background-color: var(--code-bg);
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: center;
+            border: 1px solid var(--code-border);
+        }
+
+        @media print {
+            .theme-toggle { display: none; }
+            body { background-color: white; color: black; }
+            .note-content pre, .note-content blockquote { border: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()" title="切換深色/淺色模式">🌓</button>
+
+    <div class="note-header">
+        <h1 class="note-title">AI 智慧自行車配速器 Pro</h1>
+        <div class="note-meta">
+            建立時間：2025-12-11 22:57
+             | 最後更新：2025-12-12 00:01
+        </div>
+    </div>
+
+    <div class="note-content">
+        <h1>🚴 AI 智慧自行車配速器 Pro - 專案文件</h1>
+<h2>📘 第一部分：使用說明書 (User Manual)</h2>
+<h3>1. 軟體簡介</h3>
+<p>本工具專為<strong>長距離自行車挑戰</strong>（如一日雙塔 520k、一日北高 360k）所設計。不同於一般的均速計算機，本工具引入了<strong>物理氣動模型</strong>、<strong>生理疲勞衰退</strong>、<strong>交通號誌延遲</strong>以及<strong>東北季風模擬</strong>，協助騎士制定最接近真實狀況的配速計畫。</p>
+<h3>2. 快速啟動</h3>
+<ol>
+<li>確保 <code>app.py</code> 與 <code>start.bat</code> 位於同一資料夾。</li>
+<li>雙擊 <strong><code>start.bat</code></strong> 啟動程式。</li>
+<li>系統將自動開啟瀏覽器並顯示操作介面。</li>
+</ol>
+<h3>3. 操作流程詳解</h3>
+<h4><strong>步驟一：設定騎士與器材參數 (左側選單)</strong></h4>
+<ul>
+<li><strong>騎士體重 &amp; 車重</strong>：請輸入真實重量。<ul>
+<li><em>影響：</em> 爬坡阻力與滾動阻力。體重越重，爬坡時瓦數需求越高。</li>
+</ul>
+</li>
+<li><strong>計算目標設定 (核心功能)</strong>：<ul>
+<li><strong>模式 A - 指定目標瓦數</strong>：輸入您預計維持的 <code>NP</code> (標準化功率)，系統算出「幾點會到」。</li>
+<li><strong>模式 B - 指定完賽時間</strong>：輸入您想挑戰的時間 (如 20 小時)，系統反推「您需要踩多少瓦」。</li>
+</ul>
+</li>
+</ul>
+<h4><strong>步驟二：設定路線與環境</strong></h4>
+<ul>
+<li><strong>總距離 &amp; 總爬升</strong>：依據路線 GPX 資訊輸入。</li>
+<li><strong>東北季風模擬</strong>：<ul>
+<li><strong>平均風速</strong>：設定當日預報風速 (km/h)。</li>
+<li><strong>風向</strong>：順風 (助推) 或 逆風 (阻力)。</li>
+<li><em>注意：</em> 系統內建「動態風場」，在 100km~400km 路段 (通常為新竹至台南沿海) 會自動將風速加權 20% 以模擬午後強風。</li>
+</ul>
+</li>
+<li><strong>交通與延遲</strong>：<ul>
+<li><strong>每 100km 紅綠燈次數</strong>：郊區可設低 (5-8次)，市區需設高 (15-20次)。</li>
+<li><strong>停等秒數</strong>：建議設為 45-60 秒。</li>
+</ul>
+</li>
+</ul>
+<h4><strong>步驟三：選擇配速策略</strong></h4>
+<ul>
+<li><strong>保守 (Negative Split)</strong>：前慢後快。起步輸出較低，保留體力給後段。適合超長距離 (500k+)。</li>
+<li><strong>標準 (Linear)</strong>：平穩輸出，僅隨生理疲勞微幅衰退。</li>
+<li><strong>積極 (Positive Split)</strong>：起步輸出高。適合短距離競賽，長距離使用有爆掉風險。</li>
+</ul>
+<h4><strong>步驟四：分析與調整</strong></h4>
+<ol>
+<li><strong>儀表板</strong>：查看「預估完賽時間」、「移動均速」與「總靜止時間」。</li>
+<li><strong>視覺化圖表</strong>：觀察綠色的速度曲線與藍色的瓦數區域。</li>
+<li><strong>詳細數據表 (可編輯)</strong>：<ul>
+<li>點擊 <strong>「詳細數據表」</strong> 分頁。</li>
+<li>您可以直接修改表格內容。例如：您知道在台中市區 (約 180km 處) 會停很久，可直接將該段的 <code>紅綠燈(min)</code> 改為 15 分鐘，系統會即時重新計算總完賽時間。</li>
+</ul>
+</li>
+</ol>
+<h4><strong>步驟五：匯出計畫</strong></h4>
+<ul>
+<li>點擊底部的 <strong>「📥 下載 Excel 計畫表」</strong>，將詳細的分段配速表存入手機，方便騎乘時對照。</li>
+</ul>
+<hr>
+<h2>🛠️ 第二部分：軟體規格說明 (Technical Specifications)</h2>
+<h3>1. 系統需求 (System Requirements)</h3>
+<ul>
+<li><strong>作業系統</strong>：Windows 10 / 11</li>
+<li><strong>執行環境</strong>：Python 3.8 以上</li>
+<li><strong>必要套件</strong>：<ul>
+<li><code>streamlit</code>: Web 介面框架</li>
+<li><code>pandas</code>: 數據處理</li>
+<li><code>numpy</code>: 科學運算</li>
+<li><code>plotly</code>: 互動式圖表繪製</li>
+<li><code>openpyxl</code>: Excel 匯出支援</li>
+</ul>
+</li>
+</ul>
+<h3>2. 演算法邏輯 (Algorithm Logic)</h3>
+<h4><strong>A. 物理速度模型 (Physics Model)</strong></h4>
+<p>系統不使用簡單的 <code>距離 / 速度</code> 公式，而是基於功率求解速度 $v$：<br>$$P_{total} = P_{aero} + P_{roll} + P_{gravity}$$</p>
+<ul>
+<li><strong>空氣阻力 ($P_{aero}$)</strong>：<br>$$0.5 \cdot \rho \cdot C_d A \cdot (v_{ground} - v_{wind})^2 \cdot v_{ground}$$<ul>
+<li>納入相對風速向量計算 (Vector math for wind)。</li>
+</ul>
+</li>
+<li><strong>滾動阻力 ($P_{roll}$)</strong>：<br>$$C_{rr} \cdot Mass \cdot g \cdot v_{ground}$$</li>
+<li><strong>重力阻力 ($P_{gravity}$)</strong>：<br>$$Mass \cdot g \cdot \sin(\theta) \cdot v_{ground}$$<ul>
+<li>坡度 ($\theta$) 由總爬升量換算為平均坡度，並乘上 0.6 係數 (模擬上下坡能量損耗不對等)。</li>
+</ul>
+</li>
+</ul>
+<h4><strong>B. 疲勞與策略模型 (Fatigue &amp; Strategy)</strong></h4>
+<ul>
+<li><strong>長距離衰退因子</strong>：<ul>
+<li>累積距離 &gt; 200km：功率輸出衰退 5%。</li>
+<li>累積距離 &gt; 360km：功率輸出衰退 10%。</li>
+</ul>
+</li>
+<li><strong>配速策略係數</strong>：透過 <code>numpy.linspace</code> 生成平滑的功率變化曲線。</li>
+</ul>
+<h4><strong>C. 逆向求解器 (Inverse Solver)</strong></h4>
+<p>當使用者選擇「指定完賽時間」模式時，系統使用 <strong>二分搜尋法 (Binary Search)</strong>：</p>
+<ol>
+<li>設定瓦數上下限 (10W ~ 600W)。</li>
+<li>迭代模擬整趟路程。</li>
+<li>比較 <code>模擬時間</code> 與 <code>目標時間</code>。</li>
+<li>收斂誤差至最佳瓦數解 (時間複雜度 $O(\log N)$)。</li>
+</ol>
+<h4><strong>D. 交通延遲模型 (Traffic Delay Model)</strong></h4>
+<ul>
+<li>延遲時間不影響「移動均速 (Moving Speed)」，僅增加「總經過時間 (Elapsed Time)」。</li>
+<li>計算公式：<br>$$Delay_{seg} = \frac{Dist_{seg}}{100} \times Stops_{100k} \times \frac{Wait_{sec}}{60}$$</li>
+</ul>
+<h3>3. 檔案結構 (File Structure)</h3>
+<pre><code class="language-text">Project_Folder/
+│
+├── app.py          # 主程式核心 (包含 UI, 演算法, Session State 管理)
+├── start.bat       # Windows 啟動腳本 (含環境檢查與瀏覽器控制)
+└── (自動生成)
+    └── .streamlit/ # Streamlit 設定檔 (可選)
+</code></pre>
+<h3>4. 資料庫欄位定義 (DataFrame Schema)</h3>
+<p>核心數據表包含以下欄位：</p>
+<table>
+<thead>
+<tr>
+<th align="left">欄位名稱</th>
+<th align="left">資料型態</th>
+<th align="left">說明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>段數</strong></td>
+<td align="left"><code>int</code></td>
+<td align="left">分段編號</td>
+</tr>
+<tr>
+<td align="left"><strong>累積距離(km)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">該段結束時的總里程</td>
+</tr>
+<tr>
+<td align="left"><strong>預估瓦數(W)</strong></td>
+<td align="left"><code>int</code></td>
+<td align="left">該段建議輸出的平均功率</td>
+</tr>
+<tr>
+<td align="left"><strong>預估速度(km/h)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">考量風阻與坡度後的物理速度</td>
+</tr>
+<tr>
+<td align="left"><strong>分段騎乘(hr)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">純騎行時間 (不含停等)</td>
+</tr>
+<tr>
+<td align="left"><strong>休息時間(min)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">該段內的休息站停留時間</td>
+</tr>
+<tr>
+<td align="left"><strong>紅綠燈(min)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">該段內的交通號誌停等時間</td>
+</tr>
+<tr>
+<td align="left"><strong>累積時間(hr)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">總經過時間 (騎行+休息+紅綠燈)</td>
+</tr>
+<tr>
+<td align="left"><strong>消耗熱量(kCal)</strong></td>
+<td align="left"><code>int</code></td>
+<td align="left">根據做功轉換之能量消耗</td>
+</tr>
+<tr>
+<td align="left"><strong>當下風速(km/h)</strong></td>
+<td align="left"><code>float</code></td>
+<td align="left">該路段模擬的實際風速</td>
+</tr>
+</tbody></table>
+<hr>
+<h3>5. 版本紀錄 (Changelog)</h3>
+<ul>
+<li><strong>v1.0</strong>: 基礎均速計算。</li>
+<li><strong>v5.3</strong>: 移植至 Web (Streamlit)，加入動態表格編輯。</li>
+<li><strong>Pro</strong>: 加入物理瓦數推算、風阻模型、逆向時間求解器與交通延遲模組。</li>
+</ul>
+
+    </div>
+
+    <script>
+        // Theme Management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateHighlightTheme(next);
+            updateMermaidTheme(next);
+        }
+
+        function updateHighlightTheme(theme) {
+            const link = document.getElementById('hljs-theme');
+            if (theme === 'dark') {
+                link.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css';
+            } else {
+                link.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+            }
+        }
+        
+        function updateMermaidTheme(theme) {
+            // Mermaid doesn't support dynamic theme switching easily without re-render.
+            // For simple view, we just keep it initialized once or reload page.
+            // Here we just let it be, initialized based on initial theme.
+        }
+
+        // Initialize Theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateHighlightTheme(savedTheme);
+
+        // Initialize KaTeX
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false},
+                    {left: "\\[", right: "\\]", display: true}
+                ],
+                throwOnError: false
+            });
+            
+            // Initialize Highlight.js
+            hljs.highlightAll();
+
+            // Initialize Mermaid
+            mermaid.initialize({
+                startOnLoad: true,
+                theme: savedTheme === 'dark' ? 'dark' : 'default',
+                securityLevel: 'loose'
+            });
+        });
+    </script>
+</body>
+</html>
